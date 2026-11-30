@@ -1,0 +1,214 @@
+{
+ "actions": [],
+ "creation": "2026-11-28 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Beep eTIMS",
+ "name": "Beep eTIMS Settings",
+ "modified": "2026-11-28 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "links": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "company",
+  "enabled",
+  "connection_section",
+  "api_key",
+  "api_key_hint",
+  "key_mode",
+  "beep_account",
+  "webhook_token",
+  "webhook_secret",
+  "webhook_url",
+  "status_text",
+  "documents_section",
+  "reference_prefix",
+  "vat_registered",
+  "zero_rate",
+  "charges_tax_type",
+  "column_break_docs",
+  "item_class",
+  "branch",
+  "buyer_details",
+  "payment_type"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Send submitted Sales Invoices to eTIMS",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "Beep eTIMS API key",
+   "length": 140,
+   "description": "From your Beep eTIMS console. Test keys start with etk_test_ and sign TEST receipts only; live keys start with etk_live_. Kept encrypted; never shown again."
+  },
+  {
+   "fieldname": "api_key_hint",
+   "fieldtype": "Data",
+   "label": "Saved key",
+   "read_only": 1
+  },
+  {
+   "fieldname": "key_mode",
+   "fieldtype": "Data",
+   "label": "Mode",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "beep_account",
+   "fieldtype": "Data",
+   "label": "Beep eTIMS account",
+   "read_only": 1
+  },
+  {
+   "fieldname": "webhook_token",
+   "fieldtype": "Data",
+   "label": "Webhook token",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "webhook_secret",
+   "fieldtype": "Password",
+   "label": "Webhook secret",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "webhook_url",
+   "fieldtype": "Data",
+   "label": "Webhook",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "status_text",
+   "fieldtype": "Small Text",
+   "label": "Last check",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "documents_section",
+   "fieldtype": "Section Break",
+   "label": "eTIMS documents"
+  },
+  {
+   "fieldname": "reference_prefix",
+   "fieldtype": "Data",
+   "label": "Reference prefix",
+   "length": 20,
+   "description": "Put before the invoice number on eTIMS, so invoices from this company never clash with your other systems on the same KRA PIN."
+  },
+  {
+   "fieldname": "vat_registered",
+   "fieldtype": "Check",
+   "label": "The business is registered for VAT",
+   "default": "1"
+  },
+  {
+   "fieldname": "zero_rate",
+   "fieldtype": "Select",
+   "label": "Lines with 0% tax are",
+   "options": "C\nA\nD",
+   "default": "C",
+   "description": "C zero-rated, A exempt, D non-VAT."
+  },
+  {
+   "fieldname": "charges_tax_type",
+   "fieldtype": "Select",
+   "label": "Other charges are",
+   "options": "B\nA\nC\nD\nE",
+   "default": "B",
+   "description": "eTIMS tax type of charges in the taxes table (\"Actual\") that the item lines do not include."
+  },
+  {
+   "fieldname": "column_break_docs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item_class",
+   "fieldtype": "Data",
+   "label": "Default KRA item class",
+   "length": 10,
+   "description": "KRA's classification code (8 digits; 10-digit codes also work) for items without one."
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Data",
+   "label": "KRA branch",
+   "length": 2,
+   "description": "\"00\" is the head office. Empty: the Beep eTIMS account default."
+  },
+  {
+   "fieldname": "buyer_details",
+   "fieldtype": "Select",
+   "label": "Buyer details on KRA receipts",
+   "options": "KRA PIN only\nKRA PIN and business name\nKRA PIN, name and phone",
+   "default": "KRA PIN only",
+   "description": "Sent only when the customer has a KRA PIN (Tax Id). These details are printed on the KRA receipt and kept by KRA."
+  },
+  {
+   "fieldname": "payment_type",
+   "fieldtype": "Select",
+   "label": "Payment type of invoices on credit",
+   "options": "credit\ncash\ncash_credit\nbank_check\ncard\nmobile_money\nother",
+   "default": "credit",
+   "description": "POS invoices use their mode of payment. A bank transfer is \"other\", never \"bank_check\" (a cheque)."
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0
+  }
+ ],
+ "autoname": "field:company",
+ "track_changes": 1,
+ "title_field": "company"
+}

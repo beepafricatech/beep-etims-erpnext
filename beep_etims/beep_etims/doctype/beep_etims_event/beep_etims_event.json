@@ -1,0 +1,51 @@
+{
+ "actions": [],
+ "creation": "2026-11-28 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Beep eTIMS",
+ "name": "Beep eTIMS Event",
+ "modified": "2026-11-28 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "links": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "event_id",
+  "received_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "event_id",
+   "fieldtype": "Data",
+   "label": "Event",
+   "reqd": 1,
+   "unique": 1,
+   "length": 191
+  },
+  {
+   "fieldname": "received_at",
+   "fieldtype": "Float",
+   "label": "Received (unix)",
+   "precision": "0"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 0,
+   "share": 0
+  }
+ ],
+ "autoname": "field:event_id",
+ "in_create": 1
+}

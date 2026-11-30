@@ -1,0 +1,123 @@
+{
+ "actions": [],
+ "creation": "2026-11-28 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Beep eTIMS",
+ "name": "Beep SMS Settings",
+ "modified": "2026-11-28 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "links": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "api_key",
+  "api_key_hint",
+  "sender_id",
+  "status_text",
+  "invoices_section",
+  "on_submit",
+  "tpl_submit",
+  "on_paid",
+  "tpl_paid",
+  "gateway_section",
+  "route_erp_sms"
+ ],
+ "fields": [
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "Beep SMS API key",
+   "length": 200,
+   "description": "From your Beep SMS account (API keys). Kept encrypted; never shown again."
+  },
+  {
+   "fieldname": "api_key_hint",
+   "fieldtype": "Data",
+   "label": "Saved key",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sender_id",
+   "fieldtype": "Data",
+   "label": "Sender ID",
+   "length": 11,
+   "description": "Your approved sender ID (up to 11 letters or digits)."
+  },
+  {
+   "fieldname": "status_text",
+   "fieldtype": "Small Text",
+   "label": "Last check",
+   "read_only": 1
+  },
+  {
+   "fieldname": "invoices_section",
+   "fieldtype": "Section Break",
+   "label": "Invoices"
+  },
+  {
+   "fieldname": "on_submit",
+   "fieldtype": "Check",
+   "label": "SMS the customer when a Sales Invoice is submitted"
+  },
+  {
+   "fieldname": "tpl_submit",
+   "fieldtype": "Small Text",
+   "label": "Submitted invoice SMS",
+   "default": "{company}: invoice {invoice} for {amount}. Thank you.",
+   "description": "Plain text. Marks: {company}, {customer}, {invoice}, {amount}, {kra}."
+  },
+  {
+   "fieldname": "on_paid",
+   "fieldtype": "Check",
+   "label": "SMS the customer when a Sales Invoice is paid"
+  },
+  {
+   "fieldname": "tpl_paid",
+   "fieldtype": "Small Text",
+   "label": "Paid invoice SMS",
+   "default": "{company}: we received your payment for invoice {invoice} ({amount}). Thank you."
+  },
+  {
+   "fieldname": "gateway_section",
+   "fieldtype": "Section Break",
+   "label": "ERPNext SMS"
+  },
+  {
+   "fieldname": "route_erp_sms",
+   "fieldtype": "Check",
+   "label": "Send ERPNext's own SMS through Beep SMS",
+   "description": "SMS Center, notifications by SMS and every other SMS ERPNext sends go through Beep SMS with your sender ID."
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0
+  }
+ ],
+ "issingle": 1,
+ "track_changes": 1
+}

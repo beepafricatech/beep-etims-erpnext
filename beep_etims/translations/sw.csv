@@ -1,0 +1,143 @@
+"""00"" is the head office. Empty: the Beep eTIMS account default.","""00"" ni ofisi kuu. Tupu: chaguo-msingi la akaunti ya Beep eTIMS."
+"A KRA branch is two digits, e.g. 00.","Tawi la KRA ni tarakimu mbili, k.m. 00."
+"A KRA classification code (8 digits, as in KRA's list; 10-digit codes also work) for products without one.","Nambari ya daraja la KRA (tarakimu 8, kama kwenye orodha ya KRA; za tarakimu 10 pia zinakubalika) kwa bidhaa zisizo na daraja."
+A KRA item class has 8 digits (10-digit codes also work).,Daraja la bidhaa la KRA lina tarakimu 8 (za tarakimu 10 pia zinakubalika).
+A tax's own eTIMS tax type (Accounting › Configuration › Taxes) wins over its rate. KRA item classes: on products or their categories. KRA unit codes: on units of measure.,Aina ya kodi ya eTIMS ya kodi yenyewe (Uhasibu › Usanidi › Kodi) hushinda kiwango chake. Madaraja ya bidhaa ya KRA: kwenye bidhaa au makundi yao. Nambari za vipimo za KRA: kwenye vipimo.
+A: exempt,A: imesamehewa
+Agrees to SMS about invoices,Anakubali SMS kuhusu ankara
+Attempts,Majaribio
+Beep SMS API key,Ufunguo wa API wa Beep SMS
+Beep SMS Settings,Mipangilio ya Beep SMS
+Beep SMS settings,Mipangilio ya Beep SMS
+Beep document,Hati ya Beep
+Beep eTIMS API key,Ufunguo wa API wa Beep eTIMS
+Beep eTIMS Job,Hati ya Beep eTIMS
+Beep eTIMS Settings,Mipangilio ya Beep eTIMS
+Beep eTIMS account,Akaunti ya Beep eTIMS
+Beep eTIMS connection state per company,Hali ya muunganisho wa Beep eTIMS kwa kila kampuni
+Beep eTIMS document,Hati ya Beep eTIMS
+Beep eTIMS settings,Mipangilio ya Beep eTIMS
+Beep eTIMS webhook event (replay protection),Tukio la webhook la Beep eTIMS (kinga ya kurudiwa)
+Beep eTIMS: forget old webhook events,Beep eTIMS: sahau matukio ya zamani ya webhook
+Beep eTIMS: send queued documents,Beep eTIMS: tuma hati zinazosubiri
+Buyer details on KRA receipts,Taarifa za mnunuzi kwenye risiti za KRA
+C: zero-rated,C: kiwango sifuri
+Card,Kadi
+Cash,Pesa taslimu
+Cash and credit,Pesa taslimu na mkopo
+Cheque,Hundi
+Companies,Kampuni
+Company,Kampuni
+Connection,Muunganisho
+Contact,Mwasiliani
+Credit (invoice on account),Mkopo (ankara ya kulipwa baadaye)
+Credit note,Hati ya mkopo
+Credit note reason (KRA),Sababu ya hati ya mkopo (KRA)
+D: non-VAT,D: isiyo ya VAT
+Damaged,Imeharibika
+Default KRA item class,Daraja la bidhaa la KRA la kawaida
+ERPNext SMS,SMS za ERPNext
+"Empty: chosen by the rate (16% B, 8% E, 0% as set in Beep eTIMS Settings).","Tupu: huchaguliwa kwa kiwango (16% B, 8% E, 0% kama ilivyowekwa kwenye Mipangilio ya Beep eTIMS)."
+"Empty: chosen by the rate (16% B, 8% E, 0% as set in Beep eTIMS).","Tupu: huchaguliwa kwa kiwango (16% B, 8% E, 0% kama ilivyowekwa kwenye Beep eTIMS)."
+Event,Tukio
+Event already received.,Tukio limeshapokelewa.
+Every posted customer invoice is signed by KRA eTIMS through the Beep eTIMS API; credit notes become eTIMS credit notes.,Kila ankara ya mteja iliyothibitishwa husainiwa na KRA eTIMS kupitia Beep eTIMS API; hati za mkopo huwa hati za mkopo za eTIMS.
+Failures,Kushindwa
+From your Beep SMS account (API keys). Leave empty to keep the saved key.,Kutoka kwenye akaunti yako ya Beep SMS (funguo za API). Acha tupu ili kuhifadhi ufunguo uliopo.
+From your Beep eTIMS console. Test keys start with etk_test_ and sign TEST receipts only; live keys start with etk_live_. Kept encrypted; never shown again.,Kutoka kwenye dashibodi yako ya Beep eTIMS. Funguo za majaribio huanza na etk_test_ na hutoa risiti za MAJARIBIO pekee; funguo halisi huanza na etk_live_. Huhifadhiwa kwa usimbaji fiche; haionyeshwi tena.
+From your Beep eTIMS console. Test keys start with etk_test_ and sign TEST receipts only; live keys start with etk_live_. Leave empty to keep the saved key.,Kutoka kwenye dashibodi yako ya Beep eTIMS. Funguo za majaribio huanza na etk_test_ na hutoa risiti za MAJARIBIO pekee; funguo halisi huanza na etk_live_. Acha tupu ili kuhifadhi ufunguo uliopo.
+Invoice,Ankara
+Invoice SMS,SMS za ankara
+Invoices,Ankara
+Journal Entry,Ingizo la jarida
+KRA PIN and business name,PIN ya KRA na jina la biashara
+KRA PIN only,PIN ya KRA pekee
+"KRA PIN, name and phone","PIN ya KRA, jina na simu"
+KRA branch,Tawi la KRA
+KRA invoice number,Nambari ya ankara ya KRA
+KRA item class,Daraja la bidhaa la KRA
+KRA unit code,Nambari ya kipimo ya KRA
+"KRA's classification code (8 digits). Empty: the category's, else the default in Beep eTIMS.","Nambari ya daraja ya KRA (tarakimu 8). Tupu: ya kundi, au ya kawaida kwenye Beep eTIMS."
+"KRA's payment type for invoices. A bank transfer is ""Other"", never ""Cheque"".","Aina ya malipo ya KRA kwa ankara. Uhamisho wa benki ni ""Nyingine"", kamwe si ""Hundi""."
+"KRA's quantity unit code (code list 10), e.g. U, KG, LTR. Empty: U.","Nambari ya kipimo ya KRA (orodha 10), k.m. U, KG, LTR. Tupu: U."
+Key Mode,Hali ya ufunguo
+Kind,Aina
+Last check,Ukaguzi wa mwisho
+Lines with 0% tax are,Mistari yenye kodi ya 0% ni
+Live,Halisi
+Missing data,Taarifa zinakosekana
+Missing quantity,Idadi inakosekana
+Mobile money (M-PESA),Pesa za simu (M-PESA)
+Mode,Hali
+Needs attention,Inahitaji kushughulikiwa
+One Beep SMS configuration per company.,Mpangilio mmoja wa Beep SMS kwa kila kampuni.
+One Beep eTIMS configuration per company.,Mpangilio mmoja wa Beep eTIMS kwa kila kampuni.
+One state per company.,Hali moja kwa kila kampuni.
+Other,Nyingine
+Other (e.g. bank transfer),Nyingine (k.m. uhamisho wa benki)
+Other charges are,Gharama nyingine ni
+Outgoing SMS,SMS zinazotoka
+Paid invoice SMS,SMS ya ankara iliyolipwa
+Payment type of invoices,Aina ya malipo ya ankara
+Payment type of invoices on credit,Aina ya malipo ya ankara za mkopo
+Pending,Inasubiri
+"Plain text. Marks: {company}, {customer}, {invoice}, {amount}, {kra}.","Maandishi matupu. Alama: {company}, {customer}, {invoice}, {amount}, {kra}."
+Posted invoice SMS,SMS ya ankara iliyothibitishwa
+Problem,Tatizo
+Product,Bidhaa
+Product Category,Kundi la bidhaa
+"Put before the invoice number on eTIMS, so invoices from this company never clash with your other systems on the same KRA PIN.","Huwekwa kabla ya nambari ya ankara kwenye eTIMS, ili ankara za kampuni hii zisigongane na mifumo yako mingine kwenye PIN ile ile ya KRA."
+Raw material shortage,Upungufu wa malighafi
+Receipt,Risiti
+Reference,Marejeleo
+Reference prefix,Kiambishi cha marejeleo
+Refund,Marejesho ya pesa
+Rounding and other charges are,Ukadiriaji na gharama nyingine ni
+SMS go only to customers who agreed and have a mobile number.,SMS hutumwa tu kwa wateja waliokubali na wenye nambari ya simu.
+"SMS go only to customers with ""Agrees to SMS about invoices"" ticked and a mobile number. Texts are sent as plain text.","SMS hutumwa tu kwa wateja waliowekewa alama ""Anakubali SMS kuhusu ankara"" na wenye nambari ya simu. Ujumbe hutumwa kama maandishi matupu."
+"SMS templates, reminders and SMS marketing of this company go through Beep SMS with your sender ID instead of Odoo's SMS service.","Violezo vya SMS, vikumbusho na matangazo ya SMS ya kampuni hii hupitia Beep SMS kwa kitambulisho chako cha mtumaji badala ya huduma ya SMS ya Odoo."
+SMS the customer when a Sales Invoice is paid,Tuma SMS kwa mteja ankara ya mauzo inapolipwa
+SMS the customer when a Sales Invoice is submitted,Tuma SMS kwa mteja ankara ya mauzo inapowasilishwa
+SMS the customer when an invoice is paid,Tuma SMS kwa mteja ankara inapolipwa
+SMS the customer when an invoice is posted,Tuma SMS kwa mteja ankara inapothibitishwa
+Saved key,Ufunguo uliohifadhiwa
+Send ERPNext's own SMS through Beep SMS,Tuma SMS za ERPNext kupitia Beep SMS
+Send Odoo's own SMS through Beep SMS,Tuma SMS za Odoo kupitia Beep SMS
+Send again,Tuma tena
+Send posted customer invoices to eTIMS,Tuma ankara za wateja zilizothibitishwa kwa eTIMS
+Send submitted Sales Invoices to eTIMS,Tuma ankara za mauzo zilizowasilishwa kwa eTIMS
+Send to eTIMS again,Tuma kwa eTIMS tena
+Send waiting documents now,Tuma hati zinazosubiri sasa
+Sender ID,Kitambulisho cha mtumaji
+Sending,Inatumwa
+Sent only when the customer has a KRA PIN (Tax ID). These details are printed on the KRA receipt and kept by KRA.,Hutumwa tu mteja akiwa na PIN ya KRA (Tax ID). Taarifa hizi huchapishwa kwenye risiti ya KRA na huhifadhiwa na KRA.
+Sent only when the customer has a KRA PIN (Tax Id). These details are printed on the KRA receipt and kept by KRA.,Hutumwa tu mteja akiwa na PIN ya KRA (Tax Id). Taarifa hizi huchapishwa kwenye risiti ya KRA na huhifadhiwa na KRA.
+Signed,Imesainiwa
+Signed by KRA,Imesainiwa na KRA
+Status,Hali
+Submitted invoice SMS,SMS ya ankara iliyowasilishwa
+TEST receipt,Risiti ya MAJARIBIO
+Tax,Kodi
+Test,Majaribio
+Test the connection,Jaribu muunganisho
+The business is registered for VAT,Biashara imesajiliwa kwa VAT
+This document is already queued.,Hati hii tayari iko kwenye foleni.
+Type,Aina
+Waiting,Inasubiri
+Waiting for KRA,Inasubiri KRA
+Waiting to send,Inasubiri kutumwa
+Wasted,Imepotea
+Wrong amount,Kiasi si sahihi
+Wrong customer PIN,PIN ya mteja si sahihi
+Wrong customer name,Jina la mteja si sahihi
+Wrong items,Bidhaa si sahihi
+Wrong quantity,Idadi si sahihi
+Wrong tax type,Aina ya kodi si sahihi
+Your approved sender ID (up to 11 letters or digits).,Kitambulisho chako cha mtumaji kilichoidhinishwa (hadi herufi au tarakimu 11).
+eTIMS document,Hati ya eTIMS
+eTIMS documents,Hati za eTIMS
+eTIMS documents,Hati za eTIMS
+eTIMS problem,Tatizo la eTIMS
+eTIMS signature pending,Sahihi ya eTIMS inasubiriwa
+eTIMS tax type,Aina ya kodi ya eTIMS
+etk_test_… or etk_live_…,etk_test_… au etk_live_…

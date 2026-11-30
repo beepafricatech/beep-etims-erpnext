@@ -1,0 +1,227 @@
+{
+ "actions": [],
+ "creation": "2026-11-28 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Beep eTIMS",
+ "name": "Beep eTIMS Job",
+ "modified": "2026-11-28 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "links": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "shop",
+  "kind",
+  "source_id",
+  "order_id",
+  "reference",
+  "idem_key",
+  "status",
+  "attempts",
+  "next_at",
+  "lease_until",
+  "sale_id",
+  "invoice_no",
+  "pushed",
+  "error_code",
+  "error",
+  "created_at",
+  "updated_at",
+  "receipt",
+  "payload"
+ ],
+ "fields": [
+  {
+   "fieldname": "shop",
+   "fieldtype": "Data",
+   "label": "Company",
+   "read_only": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "sale\ncredit\nsms",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source_id",
+   "fieldtype": "Data",
+   "label": "Document",
+   "read_only": 1
+  },
+  {
+   "fieldname": "order_id",
+   "fieldtype": "Data",
+   "label": "Invoice",
+   "read_only": 1,
+   "search_index": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reference",
+   "fieldtype": "Data",
+   "label": "Reference",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "idem_key",
+   "fieldtype": "Data",
+   "label": "Idempotency key",
+   "read_only": 1,
+   "unique": 1,
+   "length": 255
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "pending\nsending\nwaiting\nsigned\nfailed",
+   "read_only": 1,
+   "in_list_view": 1,
+   "search_index": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "attempts",
+   "fieldtype": "Int",
+   "label": "Attempts",
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_at",
+   "fieldtype": "Float",
+   "label": "Next attempt (unix)",
+   "read_only": 1,
+   "precision": "0"
+  },
+  {
+   "fieldname": "lease_until",
+   "fieldtype": "Float",
+   "label": "Lease until (unix)",
+   "read_only": 1,
+   "precision": "0"
+  },
+  {
+   "fieldname": "sale_id",
+   "fieldtype": "Data",
+   "label": "Beep document",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "invoice_no",
+   "fieldtype": "Data",
+   "label": "KRA invoice number",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pushed",
+   "fieldtype": "Int",
+   "label": "Written to invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error_code",
+   "fieldtype": "Data",
+   "label": "Problem code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Long Text",
+   "label": "Problem",
+   "read_only": 1
+  },
+  {
+   "fieldname": "created_at",
+   "fieldtype": "Float",
+   "label": "Created (unix)",
+   "read_only": 1,
+   "precision": "0"
+  },
+  {
+   "fieldname": "updated_at",
+   "fieldtype": "Float",
+   "label": "Updated (unix)",
+   "read_only": 1,
+   "precision": "0"
+  },
+  {
+   "fieldname": "receipt",
+   "fieldtype": "Long Text",
+   "label": "Receipt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payload",
+   "fieldtype": "Long Text",
+   "label": "Document sent",
+   "read_only": 1,
+   "permlevel": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 1,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "export": 0,
+   "report": 1,
+   "share": 0,
+   "permlevel": 1
+  }
+ ],
+ "autoname": "autoincrement",
+ "in_create": 1,
+ "track_changes": 0,
+ "title_field": "reference"
+}

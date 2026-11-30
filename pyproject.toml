@@ -1,0 +1,17 @@
+[project]
+name = "beep_etims"
+authors = [{ name = "Beep Africa Technologies Limited", email = "support@beepafrica.com" }]
+description = "Beep eTIMS and Beep SMS for ERPNext: every submitted Sales Invoice signed by KRA eTIMS, invoice SMS"
+requires-python = ">=3.10"
+readme = "README.md"
+dynamic = ["version"]
+dependencies = []
+license = { text = "GPL-3.0-or-later" }
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.bench.frappe-dependencies]
+frappe = ">=15.0.0,<16.0.0"
+erpnext = ">=15.0.0,<16.0.0"
