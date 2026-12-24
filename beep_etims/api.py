@@ -1,8 +1,8 @@
-# Whitelisted methods: the webhook Beep eTIMS posts to (guest, proven by its HMAC signature), and the buttons of the
+# Whitelisted methods: the webhook Beep Tax posts to (guest, proven by its HMAC signature), and the buttons of the
 # settings and the invoice (Accounts Managers / System Managers; "Send again" also for Accounts Users).
 #
 # Webhook: POST /api/method/beep_etims.api.webhook?t=<company token>. The token only says which company's secret to
-# check; the proof is Beep-Signature (HMAC-SHA256 over the raw body, +-300 s); then the event id is claimed once (a
+# check; the proof is X-Signature (HMAC-SHA256 over the raw body, +-300 s); then the event id is claimed once (a
 # replayed delivery changes nothing) and the event must name this company's Beep account. The document in the event
 # is read exactly like an API answer: "signed" only with a KRA invoice number.
 #
@@ -14,7 +14,7 @@ import time
 import frappe
 
 from beep_etims import platform as pf
-from beep_etims.beep_core import connector, keys, strings, webhook as wh
+from beep_etims.beep_core import account, connector, keys, strings, webhook as wh
 from beep_etims.beep_core.worker import Worker
 
 _TOKEN = re.compile(r'^[A-Za-z0-9_\-]{32,64}$')
@@ -40,16 +40,16 @@ def webhook():
         return Response('not found', status=404, content_type='text/plain')
     cfg = frappe.get_doc('Beep eTIMS Settings', name)
     secret = cfg.get_password('webhook_secret', raise_exception=False) or ''
-    bad = wh.verify([secret], frappe.get_request_header('Beep-Signature') or '', raw, int(time.time()))
+    bad = wh.verify([secret], frappe.get_request_header(wh.HEADER) or '', raw, int(time.time()))
     if bad:
-        frappe.logger('beep_etims').warning('Beep eTIMS webhook refused: %s', bad)
+        frappe.logger('beep_etims').warning('Beep Tax webhook refused: %s', bad)
         return Response(bad, status=401, content_type='text/plain')
     ev = wh.event(raw)
     if ev is None:
         return Response('not an event', status=400, content_type='text/plain')
-    if cfg.beep_account and ev.get('account') and ev.get('account') != cfg.beep_account:
+    if cfg.beep_account and str(ev.get('account_id')) != cfg.beep_account:
         return Response('another account', status=403, content_type='text/plain')
-    if cfg.key_mode and ev.get('mode') and ev.get('mode') != cfg.key_mode:
+    if cfg.key_mode and ev['data'].get('mode') != cfg.key_mode:
         return Response('ignored', status=200, content_type='text/plain')
     st = pf.store()
     if not st.claim_event(ev['id'], int(time.time())):
@@ -69,28 +69,19 @@ def test_connection(company):
     cfg.check_permission('write')
     c = pf.client_for(cfg, require_enabled=False)
     if c is None:
-        frappe.throw(strings.t('err.not_configured'))
-    o = c.account()
-    if o.http != 200 or o.data.get('object') != 'account':
-        msg = strings.t('set.test_fail', 'en', (o.message or o.code or 'HTTP %s' % o.http,))
-        frappe.db.set_value('Beep eTIMS Settings', cfg.name, 'status_text', msg)
-        frappe.msgprint(msg, indicator='red')
+        frappe.throw(strings.t('set.key_old' if pf.old_key(cfg) else 'err.not_configured'))
+    r = account.check(c.account(), branch=cfg.branch or '')
+    lines = r['lines']
+    if not r['ok']:
+        frappe.db.set_value('Beep eTIMS Settings', cfg.name, 'status_text', '\n'.join(lines))
+        frappe.msgprint(frappe.utils.escape_html(lines[0]), indicator='red')
         return {'ok': False}
-    d = o.data
-    lines = [strings.t('set.test_ok', 'en', (d.get('name', ''), d.get('kra_pin', ''), d.get('mode', '')))]
-    billing = d.get('billing') if isinstance(d.get('billing'), dict) else {}
-    month = billing.get('month') if isinstance(billing.get('month'), dict) else {}
-    if billing:
-        lines.append('%s: %s. %s' % (strings.t('pl.plan'), billing.get('plan_name') or billing.get('plan') or '',
-                                     strings.t('pl.month', 'en', (month.get('documents', 0), month.get('included', 0)))))
-    vals = {'beep_account': str(d.get('id', ''))[:64]}
     base = frappe.utils.get_url()
     if base.startswith('https://'):
         if not cfg.webhook_url:
             url = '%s/api/method/beep_etims.api.webhook?t=%s' % (base.rstrip('/'), cfg.webhook_token)
-            w = c.create_webhook_endpoint(url, ['sale.signed', 'sale.rejected', 'credit_note.signed', 'credit_note.rejected'],
-                                          keys.sale(pf.PLATFORM, cfg.company, 'webhook-%d' % int(time.time())))
-            if w.http in (200, 201) and str(w.data.get('secret', '')).startswith('whsec_'):
+            w = c.register_webhook(url, wh.EVENTS, 'ERPNext: ' + cfg.company)
+            if w.http == 201 and str(w.data.get('secret', '')).startswith('whsec_'):
                 cfg.db_set('webhook_url', url)
                 from frappe.utils.password import set_encrypted_password
                 set_encrypted_password('Beep eTIMS Settings', cfg.name, w.data['secret'], 'webhook_secret')
@@ -99,10 +90,20 @@ def test_connection(company):
                 lines.append(strings.t('set.webhook_fail', 'en', (w.message or w.code,)))
     else:
         lines.append(strings.t('erp.https'))
-    vals['status_text'] = '\n'.join(lines)
-    frappe.db.set_value('Beep eTIMS Settings', cfg.name, vals)
+    frappe.db.set_value('Beep eTIMS Settings', cfg.name, {'beep_account': r['account'], 'status_text': '\n'.join(lines)})
+    pf.store().key_changed(cfg.company, int(time.time()))
     frappe.msgprint('<br>'.join(frappe.utils.escape_html(x) for x in lines), indicator='green')
     return {'ok': True}
+
+
+@frappe.whitelist()
+def problem(company):
+    """Why nothing is being sent for this company, for the top of the settings page."""
+    _manager()
+    cfg = pf.settings_for(company)
+    if cfg:
+        cfg.check_permission('read')  # a manager of another company learns nothing
+    return account.problem(pf.store(), company, pf.old_key(cfg), frappe.local.lang or 'en') if cfg and cfg.enabled else ''
 
 
 @frappe.whitelist(methods=['POST'])
@@ -123,9 +124,9 @@ def retry(invoice):
     job = st.by_key(keys.credit(pf.PLATFORM, doc.company, doc.name) if doc.is_return else keys.sale(pf.PLATFORM, doc.company, doc.name))
     if not job or not cfg:
         return False
-    ok = connector.retry(st, doc.company, job['id'], pf.core_settings(cfg), pf.PLATFORM)
+    ok = connector.retry(st, doc.company, job['id'], pf.core_settings(cfg), pf.PLATFORM, make=pf.rebuild)
     if ok:
-        doc.db_set('beep_etims_status', 'Pending', update_modified=False)
+        doc.db_set({'beep_etims_status': 'Pending', 'beep_etims_error': ''}, update_modified=False)
         frappe.enqueue('beep_etims.tasks.send_queue', queue='short', enqueue_after_commit=True)
     return ok
 

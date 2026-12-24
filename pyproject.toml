@@ -1,7 +1,7 @@
 [project]
 name = "beep_etims"
 authors = [{ name = "Beep Africa Technologies Limited", email = "support@beepafrica.com" }]
-description = "Beep eTIMS and Beep SMS for ERPNext: every submitted Sales Invoice signed by KRA eTIMS, invoice SMS"
+description = "Beep Tax and Beep SMS for ERPNext: every submitted Sales Invoice signed by KRA eTIMS, invoice SMS"
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]

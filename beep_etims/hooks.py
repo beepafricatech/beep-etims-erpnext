@@ -1,8 +1,8 @@
 # Copyright (C) 2026 Beep Africa Technologies Limited. GPL-3.0-or-later (see license.txt).
 app_name = "beep_etims"
-app_title = "Beep eTIMS"
+app_title = "Beep Tax"
 app_publisher = "Beep Africa Technologies Limited"
-app_description = "Every submitted Sales Invoice signed by KRA eTIMS through the Beep eTIMS API; invoice SMS through Beep SMS"
+app_description = "Every submitted Sales Invoice signed by KRA eTIMS through Beep Tax; invoice SMS through Beep SMS"
 app_email = "support@beepafrica.com"
 app_license = "GPL-3.0-or-later"
 required_apps = ["erpnext"]
@@ -13,6 +13,8 @@ before_uninstall = "beep_etims.install.before_uninstall"
 
 doc_events = {
     "Sales Invoice": {
+        "validate": "beep_etims.events.keep_receipt",
+        "before_update_after_submit": "beep_etims.events.keep_receipt",
         "on_submit": "beep_etims.events.sales_invoice_submitted",
         "before_cancel": "beep_etims.events.sales_invoice_before_cancel",
     },

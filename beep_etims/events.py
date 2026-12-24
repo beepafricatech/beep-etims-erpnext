@@ -1,4 +1,4 @@
-# Sales Invoice and Payment Entry events: submitted -> queued for Beep eTIMS (in the submit's transaction, so a failed
+# Sales Invoice and Payment Entry events: submitted -> queued for Beep Tax (in the submit's transaction, so a failed
 # submit leaves nothing) and sent by a background job after the commit (and every minute by the scheduler); a signed
 # (or possibly signed) invoice cannot be cancelled: a return (credit note) corrects it. An amended invoice
 # (INV-0001-1) is a new document with its own key and reference.
@@ -58,6 +58,15 @@ def queue_invoice(doc, now=None):
     if r == 'queued':
         _kick()
     return r
+
+
+def keep_receipt(doc, method=None):
+    """What Beep Tax and KRA answered is written by this app only (straight to the database): saving an invoice, by
+    form or by API, leaves it as it was. Frappe's read_only binds the form alone."""
+    fields = ('beep_etims_status', 'beep_kra_invoice_no', 'beep_etims_test', 'beep_etims_error')
+    was = {} if doc.is_new() else frappe.db.get_value('Sales Invoice', doc.name, fields, as_dict=True) or {}
+    for f in fields:
+        doc.set(f, was.get(f) or (0 if f == 'beep_etims_test' else ''))
 
 
 def sales_invoice_submitted(doc, method=None):

@@ -2,6 +2,8 @@
 frappe.ui.form.on('Beep eTIMS Settings', {
 	refresh(frm) {
 		if (frm.is_new()) return;
+		frappe.call({ method: 'beep_etims.api.problem', args: { company: frm.doc.company } })
+			.then((r) => r.message && frm.set_intro(frappe.utils.escape_html(r.message), 'orange'));
 		frm.add_custom_button(__('Test the connection'), () => {
 			frappe.call({ method: 'beep_etims.api.test_connection', args: { company: frm.doc.company }, freeze: true })
 				.then(() => frm.reload_doc());

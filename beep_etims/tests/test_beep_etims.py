@@ -1,4 +1,4 @@
-# Beep eTIMS and Beep SMS on a real ERPNext 15 site, against the connectors' fake Beep eTIMS API (fake-api/server.php,
+# Beep eTIMS and Beep SMS on a real ERPNext 15 site, against the connectors' fake Beep Tax API (fake-api/server.php,
 # contract-checked) and the fake Beep SMS API (tests/erp/fake_sms.py). Run by tests/erp/run-erpnext.sh, which starts
 # the fakes and a web server of the test site (BEEP_ETIMS_FAKE_URL, BEEP_SMS_FAKE_URL, BEEP_SITE_URL); the API
 # addresses come from the site's configuration only (site_config.json), never from a settings page.
@@ -15,7 +15,7 @@ import urllib.request
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, now_datetime, nowdate
 
 from beep_etims import platform as pf, sms_gateway
 from beep_etims.beep_core import keys, sku, webhook
@@ -24,7 +24,7 @@ from beep_etims.tasks import send_queue
 FAKE = os.environ.get('BEEP_ETIMS_FAKE_URL', '')
 SMS = os.environ.get('BEEP_SMS_FAKE_URL', '')
 SITE = os.environ.get('BEEP_SITE_URL', '')
-KEY = 'etk_test_' + 'ErpnextUmojaTraders0000000000001'
+KEY = 'bt_test_' + 'e1' * 24
 CO = 'Umoja Traders'
 
 
@@ -43,10 +43,6 @@ def control(path, body=None):
     return json.loads(http(FAKE, '/__control/' + path, body if path != 'stats' else None)[1] or b'{}')
 
 
-def api(path, body):
-    return json.loads(http(FAKE, path, body, headers={'Authorization': 'Bearer ' + KEY})[1] or b'{}')
-
-
 def sms_ctl(path, body=None):
     return json.loads(http(SMS.rsplit('/SMSApi', 1)[0], path, None if path == '/__control/sent' else (body or {}))[1] or b'{}')
 
@@ -63,6 +59,7 @@ class BeepCase(FrappeTestCase):
         if not frappe.db.exists('Beep eTIMS Settings', CO):
             frappe.get_doc({'doctype': 'Beep eTIMS Settings', 'company': CO, 'enabled': 1, 'api_key': KEY,
                             'buyer_details': 'KRA PIN and business name'}).insert()
+        frappe.db.set_value('Beep eTIMS Settings', CO, 'buyer_details', 'KRA PIN and business name')
         cls.vat = cls.tax_account('VAT 16 (test)', 16)
         cls.vat8 = cls.tax_account('VAT 8 (test)', 8)
         for code, stock in (('MUG', 1), ('SERVICE-FEE', 0), ('UNGA 2KG', 1)):
@@ -134,10 +131,10 @@ class TestBeepEtims(BeepCase):
         self.assertTrue(d.beep_kra_invoice_no)
         body = json.loads(self.job(d)['payload'])
         self.assertEqual(body['reference'], d.name)
-        self.assertEqual(body['customer'], {'pin': 'P000000000A', 'name': 'Kilima Farmers Group'})
+        self.assertEqual(body['customer'], {'tax_id': 'P000000000A', 'name': 'Kilima Farmers Group'})
         self.assertEqual({x['sku'] for x in body['lines']}, {'MUG-B', 'SERVICE-FEE-B'})
         self.assertEqual(sum(round(float(x['quantity']) * float(x['unit_price']) * 100) for x in body['lines']), round(d.base_grand_total * 100))
-        self.assertEqual([x.get('item_class') for x in body['lines'] if x['sku'] == 'MUG-B'], ['10101501'])
+        self.assertEqual([x.get('class_code') for x in body['lines'] if x['sku'] == 'MUG-B'], ['10101501'])
         html = frappe.get_print('Sales Invoice', d.name, print_format='Sales Invoice KRA eTIMS')
         for s in ('KRA invoice number', d.beep_kra_invoice_no, 'TEST receipt: not a tax invoice', 'data:image/png;base64,', 'https://etims-sbx.kra.go.ke/'):
             self.assertIn(s, html)
@@ -150,11 +147,11 @@ class TestBeepEtims(BeepCase):
         frappe.db.sql("UPDATE `tabBeep eTIMS Job` SET status = 'pending', next_at = 0, sale_id = '', receipt = '', pushed = 0")
         send_queue(seconds=30)
         st = control('stats')
-        self.assertEqual((st['sales'], st['replays']), (1, 1))
+        self.assertEqual((st['invoices'], st['replays']), (1, 1))
         self.assertEqual(self.job(d)['status'], 'signed')
 
     def test_03_kra_down_then_polled(self):
-        api('/v1/test/kra', {'state': 'down'})
+        control('kra', {'state': 'down'})
         d = self.invoice()
         send_queue(seconds=30)
         self.assertEqual(self.job(d)['status'], 'waiting')
@@ -198,7 +195,7 @@ class TestBeepEtims(BeepCase):
         self.assertRaises(frappe.ValidationError, d.cancel)
 
     def test_07_refused_before_numbering_retry_and_cancel(self):
-        api('/v1/test/kra/next', {'fault': 'refuse_item'})
+        control('fault', {'fault': 'refuse'})
         d = self.invoice()
         send_queue(seconds=30)
         j = self.job(d)
@@ -208,7 +205,7 @@ class TestBeepEtims(BeepCase):
         self.assertTrue(retry(d.name))
         send_queue(seconds=30)
         self.assertEqual(self.job(d)['status'], 'signed')
-        api('/v1/test/kra/next', {'fault': 'refuse_item'})
+        control('fault', {'fault': 'refuse'})
         d2 = self.invoice()
         send_queue(seconds=30)
         d2.reload()
@@ -218,16 +215,16 @@ class TestBeepEtims(BeepCase):
     def test_08_tax_types_and_currency(self):
         d = self.invoice([('MUG', 1, 100), ('UNGA 2KG', 1, 100, {'item_tax_template': 'Exempt (test) - UT'})])
         body = json.loads(self.job(d)['payload'])
-        got = sorted((x['sku'], x['tax_type']) for x in body['lines'])
-        self.assertEqual(got, [('MUG-B', 'B'), (sku.of('UNGA 2KG', 'UNGA 2KG') + '-A', 'A')])
+        got = sorted((x['sku'], x['tax']) for x in body['lines'])
+        self.assertEqual(got, [('MUG-B', 'standard'), (sku.of('UNGA 2KG', 'UNGA 2KG') + '-A', 'exempt')])
         d8 = self.invoice([('MUG', 1, 100)], taxes=[{'charge_type': 'On Net Total', 'account_head': self.vat8, 'rate': 8, 'description': 'VAT 8%'}])
-        self.assertEqual(json.loads(self.job(d8)['payload'])['lines'][0]['tax_type'], 'E')
+        self.assertEqual(json.loads(self.job(d8)['payload'])['lines'][0]['tax'], 'reduced')
         d0 = self.invoice([('MUG', 1, 100)], taxes=[])
-        self.assertEqual(json.loads(self.job(d0)['payload'])['lines'][0]['tax_type'], 'C')
+        self.assertEqual(json.loads(self.job(d0)['payload'])['lines'][0]['tax'], 'zero')
         dc = self.invoice([('MUG', 1, 100)], taxes=[{'charge_type': 'On Net Total', 'account_head': self.vat, 'rate': 16, 'description': 'VAT'},
                                                     {'charge_type': 'Actual', 'account_head': self.vat, 'tax_amount': 50, 'description': 'Delivery'}])
         body = json.loads(self.job(dc)['payload'])
-        self.assertIn({'sku': 'CHARGES-B', 'quantity': '1', 'unit_price': '50.00', 'name': 'Charges', 'tax_type': 'B', 'product_type': 'service'}, body['lines'])
+        self.assertIn({'sku': 'CHARGES-B', 'quantity': '1', 'unit_price': '50.00', 'name': 'Charges', 'tax': 'standard', 'type': 'service'}, body['lines'])
 
     def test_09_key_storage(self):
         cfg = frappe.get_doc('Beep eTIMS Settings', CO)
@@ -241,7 +238,38 @@ class TestBeepEtims(BeepCase):
     def test_10_test_connection(self):
         from beep_etims.api import test_connection
         self.assertTrue(test_connection(CO)['ok'])
-        self.assertTrue(frappe.db.get_value('Beep eTIMS Settings', CO, 'beep_account').startswith('ten_'))
+        self.assertTrue(frappe.db.get_value('Beep eTIMS Settings', CO, 'beep_account').isdigit())
+
+
+    def test_11_change_to_beep_tax(self):
+        """The patch of 2.0.0: payment types and the old account go; the old key stays only to say that a new one is needed."""
+        from frappe.utils.password import set_encrypted_password
+        from beep_etims.api import problem
+        from beep_etims.patches.v2_0 import execute
+        try:
+            set_encrypted_password('Beep eTIMS Settings', CO, 'etk_live_' + 'A' * 40, 'api_key')
+            frappe.db.set_value('Beep eTIMS Settings', CO, {'payment_type': 'bank_check', 'beep_account': 'ten_1', 'webhook_url': 'https://old.example'})
+            execute()
+            execute()
+            self.assertEqual(frappe.db.get_value('Beep eTIMS Settings', CO, ['payment_type', 'beep_account', 'webhook_url']), ('cheque', '', ''))
+            d = self.invoice()
+            old = {'reference': d.name, 'payment_type': 'bank_check', 'lines': [{'sku': 'MUG-B', 'quantity': '2', 'unit_price': '580.00', 'name': 'Mug', 'tax_type': 'B'}],
+                   'metadata': {'source': 'erpnext', 'order_id': d.name}}
+            frappe.db.set_value('Beep eTIMS Job', self.job(d)['id'], 'payload', json.dumps(old, separators=(',', ':')))
+            send_queue(seconds=30)
+            j = self.job(d)
+            self.assertEqual((j['status'], j['error_code'], json.loads(j['payload'])['payment_method']), ('pending', 'not_configured', 'cheque'))
+            self.assertIn('Beep Tax key', problem(CO))
+            self.assertEqual(control('stats')['posts'], 0)
+            cfg = frappe.get_doc('Beep eTIMS Settings', CO)
+            cfg.api_key = KEY
+            cfg.save()  # everything waiting is due at once
+            self.assertEqual(problem(CO), '')
+            send_queue(seconds=30)
+            self.assertEqual(self.job(d)['status'], 'signed')
+        finally:
+            set_encrypted_password('Beep eTIMS Settings', CO, KEY, 'api_key')
+            frappe.db.set_value('Beep eTIMS Settings', CO, 'payment_type', 'credit')
 
 
 class TestBeepSms(BeepCase):
@@ -326,10 +354,10 @@ class TestBeepHttp(BeepCase):
     def post(self, ev, sig=None, token=None, ctype='application/json'):
         raw = ev if isinstance(ev, bytes) else json.dumps(ev).encode()
         return http(SITE, '/api/method/beep_etims.api.webhook?t=' + (token or self.token), raw,
-                    headers={'Content-Type': ctype, 'Beep-Signature': sig if sig is not None else webhook.sign(self.SECRET, raw, int(time.time()))})
+                    headers={'Content-Type': ctype, webhook.HEADER: sig if sig is not None else webhook.sign(self.SECRET, raw, int(time.time()))})
 
     def waiting(self):
-        api('/v1/test/kra', {'state': 'down'})
+        control('kra', {'state': 'down'})
         d = self.invoice()
         send_queue(seconds=30)
         j = self.job(d)
@@ -337,7 +365,7 @@ class TestBeepHttp(BeepCase):
         control('flush')
         doc = next(x for x in control('docs')['data'] if x['id'] == j['sale_id'])
         frappe.db.commit()
-        return d, {'id': 'evt_%d' % time.time_ns(), 'object': 'event', 'type': 'sale.signed', 'mode': 'test', 'account': 'ten_x', 'data': {'object': doc}}
+        return d, {'event': 'document.signed', 'id': 'evt_%d' % time.time_ns(), 'created': now_datetime().strftime('%Y-%m-%dT%H:%M:%SZ'), 'account_id': 7001, 'data': doc}
 
     def test_01_webhook_signed_replayed(self):
         d, ev = self.waiting()
@@ -355,15 +383,15 @@ class TestBeepHttp(BeepCase):
         self.assertEqual(self.post(raw, sig='')[0], 401)
         self.assertEqual(self.post(raw, token='x' * 43)[0], 404)
         t = json.loads(raw)
-        t['data']['object']['kra_invoice_no'] = 999999
+        t['data']['fiscal']['number'] = '999999'
         self.assertEqual(self.post(json.dumps(t).encode(), sig=webhook.sign(self.SECRET, raw, int(time.time())))[0], 401)
-        frappe.db.set_value('Beep eTIMS Settings', CO, 'beep_account', 'ten_mine')
+        frappe.db.set_value('Beep eTIMS Settings', CO, 'beep_account', '7001')
         frappe.db.commit()
-        self.assertEqual(self.post(dict(ev, account='ten_other'))[0], 403)
+        self.assertEqual(self.post(dict(ev, account_id=7002))[0], 403)
         self.assertEqual(self.job(d)['status'], 'waiting')
 
     def test_05_large_body_and_garbage(self):
-        big = b'{"id": "evt_big00001", "type": "sale.signed", "pad": "' + b'x' * (1024 * 1024) + b'"}'
+        big = b'{"id": "evt_big00001", "event": "document.signed", "pad": "' + b'x' * (1024 * 1024) + b'"}'
         self.assertIn(self.post(big)[0], (413,))
         self.assertEqual(self.post(b'not json at all', ctype='text/plain')[0], 400)
         # Declared JSON that is not JSON: Frappe itself refuses it before the app runs (its own error page); nothing changes.
@@ -382,6 +410,16 @@ class TestBeepHttp(BeepCase):
         u.save(ignore_permissions=True)
         frappe.db.commit()
         return {'Authorization': 'token %s:%s' % (u.api_key, secret)}
+
+    def test_00_receipt_only_from_beep(self):
+        d = self.invoice()
+        for f, v in (('beep_kra_invoice_no', 'KRA-1'), ('beep_etims_status', 'Signed'), ('beep_etims_test', 1)):
+            frappe.client.set_value('Sales Invoice', d.name, f, v)
+        self.assertEqual(frappe.db.get_value('Sales Invoice', d.name, ['beep_kra_invoice_no', 'beep_etims_status', 'beep_etims_test']), ('', 'Pending', 0))
+        new = self.invoice(submit=False, beep_kra_invoice_no='KRA-1', beep_etims_status='Signed')
+        self.assertFalse(new.beep_kra_invoice_no or new.beep_etims_status)
+        send_queue(seconds=30)
+        self.assertEqual(frappe.db.get_value('Sales Invoice', d.name, 'beep_etims_status'), 'Signed')
 
     def test_03_low_privilege_user(self):
         h = self.user('clerk@umoja.example', ['Accounts User'])

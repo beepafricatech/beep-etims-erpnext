@@ -21,8 +21,8 @@
  ],
  "fields": [
   {
-   "fieldname": "shop",
-   "fieldtype": "Data",
+   "fieldname": "shop", "options": "Company",
+   "fieldtype": "Link",
    "label": "Company",
    "reqd": 1,
    "unique": 1,

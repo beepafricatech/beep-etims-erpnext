@@ -14,10 +14,11 @@ import urllib.request
 import frappe
 
 from beep_etims.tasks import send_queue
-from beep_etims.tests.test_beep_etims import BeepCase, api, control
+from beep_etims.tests.test_beep_etims import BeepCase, control
 
 PROXY = os.environ.get('BEEP_ETIMS_STRESS_URL', '')
-N, NC = int(os.environ.get('BEEP_STRESS_N', '1000')), 100
+N = int(os.environ.get('BEEP_STRESS_N', '1000'))
+NC = min(100, N // 5)
 
 
 @unittest.skipUnless(PROXY, 'BEEP_ETIMS_STRESS_URL not set')
@@ -43,9 +44,9 @@ class TestBeepEtimsStress(BeepCase):
             while rounds < 2000 and time.time() - t1 < 1800:
                 rounds += 1
                 if rounds == 3:
-                    api('/v1/test/kra', {'state': 'down'})
+                    control('kra', {'state': 'down'})
                 if rounds == 8:
-                    api('/v1/test/kra', {'state': 'up'})
+                    control('kra', {'state': 'up'})
                 send_queue(seconds=60, limit=2000)
                 if not frappe.db.sql("SELECT COUNT(*) FROM `tabBeep eTIMS Job` WHERE status <> 'signed'")[0][0]:
                     break
@@ -60,7 +61,7 @@ class TestBeepEtimsStress(BeepCase):
                   'counts': counts, 'fake': st, 'faults': faults}
         print('BEEP-STRESS ' + json.dumps(report))
         self.assertEqual(counts, {'signed': N + NC}, report)
-        self.assertEqual((st['sales'], st['credits'], st['distinct_refs'], st['max_invoice']), (N, NC, N + NC, N + NC), report)
+        self.assertEqual((st['invoices'], st['credits'], st['distinct_refs'], st['max_number']), (N, NC, N + NC, N + NC), report)
         self.assertEqual(len(set(nos)), N + NC)
         self.assertGreater(faults['lost'], 0)
         self.assertEqual(frappe.db.count('Sales Invoice', {'name': ['in', [d.name for d in docs]], 'beep_etims_status': 'Signed'}), N)

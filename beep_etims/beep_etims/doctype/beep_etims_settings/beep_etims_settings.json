@@ -60,9 +60,9 @@
   {
    "fieldname": "api_key",
    "fieldtype": "Password",
-   "label": "Beep eTIMS API key",
+   "label": "Beep Tax API key",
    "length": 140,
-   "description": "From your Beep eTIMS console. Test keys start with etk_test_ and sign TEST receipts only; live keys start with etk_live_. Kept encrypted; never shown again."
+   "description": "From Beep Tax: Developers, API keys, For: Only your business. Test keys start with bt_test_ and sign TEST receipts only; live keys start with bt_live_. Kept encrypted; never shown again."
   },
   {
    "fieldname": "api_key_hint",
@@ -80,7 +80,7 @@
   {
    "fieldname": "beep_account",
    "fieldtype": "Data",
-   "label": "Beep eTIMS account",
+   "label": "Beep Tax account",
    "read_only": 1
   },
   {
@@ -135,9 +135,8 @@
    "fieldname": "zero_rate",
    "fieldtype": "Select",
    "label": "Lines with 0% tax are",
-   "options": "C\nA\nD",
-   "default": "C",
-   "description": "C zero-rated, A exempt, D non-VAT."
+   "options": "\nC\nA\nD\nB",
+   "description": "C zero-rated, A exempt, D non-VAT, B VAT 16% inside the price. Not chosen: invoices with such lines wait until it is."
   },
   {
    "fieldname": "charges_tax_type",
@@ -163,7 +162,7 @@
    "fieldtype": "Data",
    "label": "KRA branch",
    "length": 2,
-   "description": "\"00\" is the head office. Empty: the Beep eTIMS account default."
+   "description": "\"00\" is the head office. Empty: 00."
   },
   {
    "fieldname": "buyer_details",
@@ -177,9 +176,9 @@
    "fieldname": "payment_type",
    "fieldtype": "Select",
    "label": "Payment type of invoices on credit",
-   "options": "credit\ncash\ncash_credit\nbank_check\ncard\nmobile_money\nother",
+   "options": "credit\ncash\nmobile_money\ncard\nbank_transfer\ncheque\nother",
    "default": "credit",
-   "description": "POS invoices use their mode of payment. A bank transfer is \"other\", never \"bank_check\" (a cheque)."
+   "description": "POS invoices use their mode of payment."
   }
  ],
  "permissions": [

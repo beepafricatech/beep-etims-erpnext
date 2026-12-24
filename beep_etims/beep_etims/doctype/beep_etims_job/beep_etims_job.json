@@ -35,8 +35,8 @@
  ],
  "fields": [
   {
-   "fieldname": "shop",
-   "fieldtype": "Data",
+   "fieldname": "shop", "options": "Company",
+   "fieldtype": "Link",
    "label": "Company",
    "read_only": 1,
    "in_list_view": 1,

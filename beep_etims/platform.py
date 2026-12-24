@@ -10,7 +10,7 @@ import time
 
 import frappe
 
-from beep_etims.beep_core import client as api_client, scrub, sms as beep_sms, strings
+from beep_etims.beep_core import client as api_client, credit_builder, erp_invoice, keys, sale_builder, scrub, sms as beep_sms, strings
 from beep_etims.beep_core.errors import BuildError
 
 PLATFORM = 'erpnext'
@@ -89,7 +89,7 @@ def core_settings(cfg):
         m[r.name] = r.beep_tax_type
     for r in frappe.get_all('Account', filters={'beep_tax_type': ['is', 'set'], 'company': cfg.company}, fields=['name', 'beep_tax_type']):
         m['acct:' + r.name] = r.beep_tax_type
-    return {'vat_registered': bool(cfg.vat_registered), 'zero_rate': cfg.zero_rate or 'C', 'map': m, 'shipping': '',
+    return {'vat_registered': bool(cfg.vat_registered), 'zero_rate': cfg.zero_rate or '', 'map': m, 'shipping': '',
             'charges': cfg.charges_tax_type or 'B', 'item_class': cfg.item_class or '', 'branch': cfg.branch or '',
             'buyer_details': BUYER.get(cfg.buyer_details or '', 'pin')}
 
@@ -101,6 +101,29 @@ def client_for(cfg, require_enabled=True):
     if not api_client.valid_key(k):
         return None
     return api_client.Client(k, PLATFORM, base=api_base())
+
+
+def old_key(cfg):
+    """The saved key is of the service Beep Tax replaced."""
+    return bool(cfg) and api_client.old_key(cfg.get_password('api_key', raise_exception=False) or '')
+
+
+def rebuild(job):
+    """The body for a queued document, from its submitted invoice as it is now (raises BuildError when it cannot be
+    described); None when that invoice is cancelled or gone."""
+    cfg = settings_for(job['shop'])
+    if not cfg or frappe.db.get_value('Sales Invoice', job['source_id'], 'docstatus') != 1:
+        return None
+    doc = frappe.get_doc('Sales Invoice', job['source_id'])
+    settings, prefix = core_settings(cfg), cfg.reference_prefix or ''
+    inv = describe(doc, cfg, int(job['created_at']))
+    if job['kind'] == 'sale':
+        return sale_builder.build(erp_invoice.sale_order(inv, settings, prefix), settings, PLATFORM)
+    sale_key = keys.sale(PLATFORM, doc.company, doc.return_against or '')
+    if not doc.return_against or not store().by_key(sale_key):
+        raise BuildError('erp.no_sale')
+    body = credit_builder.build(erp_invoice.credit_refund(inv, settings, prefix), PLATFORM, doc.return_against)
+    return dict(body, _sale_key=sale_key)
 
 
 def sms_client():
@@ -120,6 +143,9 @@ class FrappePlatform:
         if shop not in self._clients:
             self._clients[shop] = client_for(settings_for(shop))
         return self._clients[shop]
+
+    def no_client(self, shop):
+        return 'set.key_old' if old_key(settings_for(shop)) else 'err.not_configured'
 
     def sms_client(self, shop):
         return sms_client()
