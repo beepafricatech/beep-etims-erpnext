@@ -6,16 +6,18 @@
 # Copyright (C) 2026 Beep Africa Technologies Limited. GPL-3.0-or-later (see license.txt).
 
 import json
+import secrets
 import time
 
 import frappe
 
-from beep_etims.beep_core import client as api_client, credit_builder, erp_invoice, keys, sale_builder, scrub, sms as beep_sms, strings
+from beep_etims.beep_core import client as api_client, connector, erp_invoice, keys, money, sale_builder, scrub, sms as beep_sms, strings
 from beep_etims.beep_core.errors import BuildError
 
 PLATFORM = 'erpnext'
 TABLES = {'job': '`tabBeep eTIMS Job`', 'event': '`tabBeep eTIMS Event`', 'state': '`tabBeep eTIMS State`'}
 DOCTYPES = {'job': 'Beep eTIMS Job', 'event': 'Beep eTIMS Event', 'state': 'Beep eTIMS State'}
+STATUS = {'pending': 'Pending', 'sending': 'Pending', 'waiting': 'Waiting for KRA', 'signed': 'Signed', 'failed': 'Needs attention'}
 BUYER = {'KRA PIN only': 'pin', 'KRA PIN and business name': 'pin_name', 'KRA PIN, name and phone': 'pin_name_phone'}
 
 
@@ -78,6 +80,22 @@ def store():
     return JobStore(FrappeAdapter())
 
 
+def store_key(company):
+    """What new Idempotency-Keys name: the company and this site, so that two sites (a company of the same name, invoices
+    of the same number) never answer for each other."""
+    site = frappe.db.get_global('beep_etims_install')
+    if not site:
+        site = secrets.token_hex(4)
+        frappe.db.set_global('beep_etims_install', site)
+    return '%s.%s' % (company, site)
+
+
+def job_of(company, name, is_return):
+    """The queued document of a Sales Invoice."""
+    site = frappe.db.get_global('beep_etims_install')  # reading never makes one
+    return connector.find(store(), keys.credit if is_return else keys.sale, PLATFORM, company, '%s.%s' % (company, site) if site else company, name)
+
+
 def settings_for(company):
     name = frappe.db.get_value('Beep eTIMS Settings', {'company': company}, 'name')
     return frappe.get_doc('Beep eTIMS Settings', name) if name else None
@@ -119,11 +137,13 @@ def rebuild(job):
     inv = describe(doc, cfg, int(job['created_at']))
     if job['kind'] == 'sale':
         return sale_builder.build(erp_invoice.sale_order(inv, settings, prefix), settings, PLATFORM)
-    sale_key = keys.sale(PLATFORM, doc.company, doc.return_against or '')
-    if not doc.return_against or not store().by_key(sale_key):
+    if not doc.return_against:
+        raise BuildError('erp.no_original')
+    sale_job = job_of(doc.company, doc.return_against, False)
+    if not sale_job:
         raise BuildError('erp.no_sale')
-    body = credit_builder.build(erp_invoice.credit_refund(inv, settings, prefix), PLATFORM, doc.return_against)
-    return dict(body, _sale_key=sale_key)
+    return connector.credit_body(store(), PLATFORM, doc.company, doc.return_against, erp_invoice.credit_refund(inv, settings, prefix),
+                                 sale_job['idem_key'], job)
 
 
 def sms_client():
@@ -162,7 +182,7 @@ class FrappePlatform:
     def changed(self, job):
         if job['kind'] not in ('sale', 'credit') or not frappe.db.exists('Sales Invoice', job['source_id']):
             return
-        st = {'pending': 'Pending', 'sending': 'Pending', 'waiting': 'Waiting for KRA', 'signed': 'Signed', 'failed': 'Needs attention'}.get(job['status'], 'Pending')
+        st = STATUS.get(job['status'], 'Pending')
         frappe.db.set_value('Sales Invoice', job['source_id'], {'beep_etims_status': st, 'beep_etims_error': (job['error'] or '')[:1000] if st == 'Needs attention' else ''},
                             update_modified=False)
 
@@ -203,12 +223,16 @@ def describe(doc, cfg, now=None):
     for it in doc.items:
         by_key.setdefault(it.item_code or it.item_name, []).append(it)
     lines = []
-    from beep_etims.beep_core import money
     for key, its in by_key.items():
         rate, tax_amount, acct = item_tax.get(key, [0.0, 0.0, ''])
-        nets = [money.cents('%.2f' % abs(float(i.base_net_amount or 0))) or 0 for i in its]
-        tax_cents = money.cents('%.2f' % abs(tax_amount)) or 0
-        parts = money.allocate(tax_cents, nets) if sum(nets) else [0] * len(its)
+        nets = [money.cents('%.2f' % (float(i.base_net_amount or 0) * ret)) or 0 for i in its]
+        tax_cents = money.cents('%.2f' % (tax_amount * ret)) or 0
+        # the same item sold and taken back on one invoice: what is taken back at its rate, the rest of the tax on what is sold
+        back = [money.cents('%.2f' % (n * rate / 10000)) if n < 0 < sum(nets) else 0 for n in nets]
+        if sum(nets) > 0:
+            parts = [a + b for a, b in zip(money.allocate(max(0, tax_cents - sum(back)), [max(0, n) for n in nets]), back)]
+        else:
+            parts = [-p for p in money.allocate(abs(tax_cents), [abs(n) for n in nets])] if sum(nets) else [0] * len(its)
         for i, it in enumerate(its):
             item = frappe.get_cached_doc('Item', it.item_code) if it.item_code and frappe.db.exists('Item', it.item_code) else None
             cls = (item.get('beep_item_class') if item else '') or ''
@@ -217,7 +241,7 @@ def describe(doc, cfg, now=None):
             unit = frappe.get_cached_value('UOM', it.uom, 'beep_kra_unit') if it.uom else ''
             gross = nets[i] + parts[i]
             lines.append({'sku': it.item_code or '', 'product_id': it.item_code or it.name, 'name': it.item_name or it.item_code,
-                          'quantity': '%.6f' % abs(float(it.qty or 0)) if (float(it.qty or 0) * ret >= 0) else '-%.6f' % abs(float(it.qty)),
+                          'quantity': '%.6f' % abs(float(it.qty or 0)),
                           'gross': money.decimal(gross), 'rate': '%.4f' % abs(rate),
                           'class_key': it.item_tax_template or acct or '', 'letter': '', 'item_class': cls,
                           'product_type': 'goods' if (item and item.is_stock_item) else 'service', 'unit': unit or ''})
@@ -228,7 +252,7 @@ def describe(doc, cfg, now=None):
         mtype = frappe.get_cached_value('Mode of Payment', best.mode_of_payment, 'type') or ''
         pay = payment_type.of(best.mode_of_payment) if mtype != 'Cash' else 'cash'
     phone = doc.get('contact_mobile') or frappe.get_cached_value('Customer', doc.customer, 'mobile_no') or ''
-    return {'id': doc.name, 'number': doc.name, 'currency': 'KES', 'total': '%.2f' % abs(float(doc.base_grand_total or 0)), 'posted_at': now,
+    return {'id': doc.name, 'number': doc.name, 'currency': 'KES', 'total': '%.2f' % abs(float(doc.base_grand_total or 0)), 'posted_at': now, 'date': str(doc.posting_date or ''),
             'payment_type': pay, 'reason': doc.get('beep_credit_reason') or 'refund', 'lines': lines,
             'customer': {'pin': (doc.tax_id or '').strip().upper(), 'company': doc.customer_name if frappe.get_cached_value('Customer', doc.customer, 'customer_type') == 'Company' else '',
                          'name': doc.customer_name or '', 'phone': phone}}

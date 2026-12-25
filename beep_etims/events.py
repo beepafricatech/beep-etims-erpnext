@@ -1,7 +1,8 @@
 # Sales Invoice and Payment Entry events: submitted -> queued for Beep Tax (in the submit's transaction, so a failed
 # submit leaves nothing) and sent by a background job after the commit (and every minute by the scheduler); a signed
 # (or possibly signed) invoice cannot be cancelled: a return (credit note) corrects it. An amended invoice
-# (INV-0001-1) is a new document with its own key and reference.
+# (INV-0001-1) is a new document with its own key and reference. ERPNext gives the number of a deleted invoice to the
+# next one: when the deleted one left nothing at Beep Tax, the new one takes its place in the queue.
 #
 # Copyright (C) 2026 Beep Africa Technologies Limited. GPL-3.0-or-later (see license.txt).
 
@@ -22,42 +23,44 @@ def queue_invoice(doc, now=None):
     cfg = pf.settings_for(doc.company)
     if not cfg or not cfg.enabled:
         return None
+    if doc.get('is_opening') == 'Yes':
+        return _not_sent(doc, strings.t('erp.opening'))
     now = int(now or time.time())
     st = pf.store()
     settings = pf.core_settings(cfg)
-    shop = doc.company
+    shop, key = doc.company, pf.store_key(doc.company)
     prefix = cfg.reference_prefix or ''
     try:
-        inv = pf.describe(doc, cfg, now)
+        body = (erp_invoice.credit_refund if doc.is_return else erp_invoice.sale_order)(pf.describe(doc, cfg, now), settings, prefix)
         err = None
     except BuildError as e:
-        inv, err = None, e
+        if e.key == 'erp.zero':
+            return _not_sent(doc, str(e))
+        body, err = None, e
     if not doc.is_return:
-        if inv is None:
-            r = connector.failed(st, pf.PLATFORM, shop, shop, 'sale', doc.name, doc.name, keys.reference(prefix, doc.name), doc.name, str(err), now)
+        if body is None:
+            r = connector.failed(st, pf.PLATFORM, shop, key, 'sale', doc.name, doc.name, keys.reference(prefix, doc.name), doc.name, str(err), now)
         else:
-            try:
-                r = connector.sale(st, pf.PLATFORM, shop, shop, erp_invoice.sale_order(inv, settings, prefix), settings, now)
-            except BuildError as e:
-                r = connector.failed(st, pf.PLATFORM, shop, shop, 'sale', doc.name, doc.name, keys.reference(prefix, doc.name), doc.name, str(e), now)
+            r = connector.sale(st, pf.PLATFORM, shop, key, body, settings, now)
     else:
         against = doc.return_against or ''
-        sale_job = st.by_key(keys.sale(pf.PLATFORM, shop, against)) if against else None
+        sale_job = pf.job_of(doc.company, against, False) if against else None
         ref = keys.reference(prefix, doc.name)
-        if inv is None or not sale_job:
-            r = connector.failed(st, pf.PLATFORM, shop, shop, 'credit', doc.name, against, ref, doc.name,
-                                 str(err) if inv is None else strings.t('erp.no_sale'), now)
+        if body is None or not sale_job:
+            r = connector.failed(st, pf.PLATFORM, shop, key, 'credit', doc.name, against, ref, doc.name,
+                                 str(err) if body is None else strings.t('erp.no_sale' if against else 'erp.no_original'), now)
         else:
-            try:
-                r = connector.credit(st, pf.PLATFORM, shop, shop, against, doc.name, erp_invoice.credit_refund(inv, settings, prefix), now, sale_job['idem_key'])
-            except BuildError as e:
-                r = connector.failed(st, pf.PLATFORM, shop, shop, 'credit', doc.name, against, ref, doc.name, str(e), now)
-    job = (st.by_key(keys.credit(pf.PLATFORM, shop, doc.name)) if doc.is_return else st.by_key(keys.sale(pf.PLATFORM, shop, doc.name)))
-    doc.db_set({'beep_etims_status': 'Needs attention' if r == 'failed' else 'Pending',
-                'beep_etims_error': (job or {}).get('error', '') if r == 'failed' else ''}, update_modified=False)
+            r = connector.credit(st, pf.PLATFORM, shop, key, against, doc.name, body, now, sale_job['idem_key'])
+    job = pf.job_of(doc.company, doc.name, doc.is_return) or {}  # what the queue says, also when this document was already there
+    status = pf.STATUS.get(job.get('status'), 'Pending')
+    doc.db_set({'beep_etims_status': status, 'beep_etims_error': job.get('error', '') if status == 'Needs attention' else ''}, update_modified=False)
     if r == 'queued':
         _kick()
     return r
+
+
+def _not_sent(doc, why):
+    doc.add_comment('Info', 'Beep Tax: ' + why)
 
 
 def keep_receipt(doc, method=None):
@@ -79,8 +82,7 @@ def sales_invoice_submitted(doc, method=None):
 def sales_invoice_before_cancel(doc, method=None):
     if not frappe.db.exists('Beep eTIMS Settings', {'company': doc.company}):
         return
-    st = pf.store()
-    job = st.by_key(keys.credit(pf.PLATFORM, doc.company, doc.name) if doc.is_return else keys.sale(pf.PLATFORM, doc.company, doc.name))
+    job = pf.job_of(doc.company, doc.name, doc.is_return)
     if job and not (job['status'] == 'failed' and not job['sale_id']):
         frappe.throw(strings.t('erp.no_cancel'), title='KRA eTIMS')
 

@@ -10,7 +10,7 @@ import frappe
 from markupsafe import Markup
 
 from beep_etims import platform as pf
-from beep_etims.beep_core import keys, receipt as rcpt, view
+from beep_etims.beep_core import receipt as rcpt, view
 
 
 def _qr(url):
@@ -24,8 +24,7 @@ def _qr(url):
 def job_of(doc):
     if not doc or doc.get('doctype') != 'Sales Invoice' or not frappe.db.exists('DocType', 'Beep eTIMS Job'):
         return None
-    k = keys.credit(pf.PLATFORM, doc.company, doc.name) if doc.get('is_return') else keys.sale(pf.PLATFORM, doc.company, doc.name)
-    return pf.store().by_key(k)
+    return pf.job_of(doc.company, doc.name, doc.get('is_return'))
 
 
 def beep_etims_block(doc, lang=None, staff=False):

@@ -14,7 +14,7 @@ import time
 import frappe
 
 from beep_etims import platform as pf
-from beep_etims.beep_core import account, connector, keys, strings, webhook as wh
+from beep_etims.beep_core import account, connector, strings, webhook as wh
 from beep_etims.beep_core.worker import Worker
 
 _TOKEN = re.compile(r'^[A-Za-z0-9_\-]{32,64}$')
@@ -121,7 +121,7 @@ def retry(invoice):
         frappe.throw(strings.t('erp.not_allowed'), frappe.PermissionError)
     cfg = pf.settings_for(doc.company)
     st = pf.store()
-    job = st.by_key(keys.credit(pf.PLATFORM, doc.company, doc.name) if doc.is_return else keys.sale(pf.PLATFORM, doc.company, doc.name))
+    job = pf.job_of(doc.company, doc.name, doc.is_return)
     if not job or not cfg:
         return False
     ok = connector.retry(st, doc.company, job['id'], pf.core_settings(cfg), pf.PLATFORM, make=pf.rebuild)

@@ -18,7 +18,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, now_datetime, nowdate
 
 from beep_etims import platform as pf, sms_gateway
-from beep_etims.beep_core import keys, sku, webhook
+from beep_etims.beep_core import sku, webhook
 from beep_etims.tasks import send_queue
 
 FAKE = os.environ.get('BEEP_ETIMS_FAKE_URL', '')
@@ -110,8 +110,7 @@ class BeepCase(FrappeTestCase):
         return d
 
     def job(self, doc):
-        k = keys.credit(pf.PLATFORM, CO, doc.name) if doc.is_return else keys.sale(pf.PLATFORM, CO, doc.name)
-        return pf.store().by_key(k)
+        return pf.job_of(CO, doc.name, doc.is_return)
 
     def due_now(self):
         frappe.db.sql('UPDATE `tabBeep eTIMS Job` SET next_at = 0')
